@@ -109,6 +109,30 @@ describe('<message>', () => {
       const parsed = parser('feat: breaking change\n\nBREAKING CHANGE: introduces breaking change\nsecond line')
       parsed.should.matchSnapshot()
     })
+    it('treats a line starting with nested parens as <text>, not a <scope>', () => {
+      const parsed = parser('fix: address major bug\n\nfoo(bar(1))')
+      expect(bodyChildren(parsed)).to.deep.equal([['text', 'foo(bar(1))']])
+    })
+    it('treats a line starting with an unterminated paren as <text>', () => {
+      // https://github.com/conventional-commits/parser/pull/48
+      const parsed = parser('fix(foo): some renovate commit\n\nfoo(\n)')
+      expect(bodyChildren(parsed)).to.deep.equal([['text', 'foo('], ['newline', '\n'], ['text', ')']])
+    })
+    it('still parses footers after such a line', () => {
+      const parsed = parser('fix: address major bug\n\nz.array(z.boolean())\n\nRefs #392')
+      expect(bodyChildren(parsed)).to.deep.equal([['text', 'z.array(z.boolean())']])
+      expect(parsed.children.filter(c => c.type === 'footer')).to.have.lengthOf(1)
+    })
+    it('contains valid positions for a line starting with nested parens', () => {
+      assertNodePositions('fix: address major bug\n\nfoo(bar(1))')
+    })
+    it('still throws for nested parens in a <summary> scope', () => {
+      // <scope> ::= 1*<any UTF8-octets except newline or parens>, so this is
+      // a genuine syntax error, unlike the same characters in a <body>.
+      expect(() => {
+        parser('fix(a(b)): x')
+      }).to.throw("unexpected token '(' at 1:6, valid tokens [)]")
+    })
   })
   describe('<body>, <newline>*, <footer>+', () => {
     it('parses footer after body', () => {
@@ -132,6 +156,11 @@ describe('<message>', () => {
     })
   })
 })
+
+function bodyChildren (parsed) {
+  const body = parsed.children.find(node => node.type === 'body')
+  return body ? body.children.map(node => [node.type, node.value]) : []
+}
 
 function assertNodePositions (text) {
   visit(parser(text), node => {
