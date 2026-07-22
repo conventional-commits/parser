@@ -68,6 +68,7 @@ in sync with the written specification on conventionalcommits.org.
 <summary>         ::= <type>, "(", <scope>, ")", ["!"], ":", <whitespace>*, <text>
                    |  <type>, ["!"], ":", <whitespace>*, <text>
 <type>            ::= <any UTF8-octets except newline or parens or ":" or "!:" or whitespace>+
+/* <scope> MUST contain at least one non-<whitespace> character */
 <scope>           ::= <any UTF8-octets except newline or parens>+
 <text>            ::= <any UTF8-octets except newline>*
 
