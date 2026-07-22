@@ -80,11 +80,13 @@ in sync with the written specification on conventionalcommits.org.
 /* Note: <pre-footer> is used during parsing, but not returned in the AST. */
 <pre-footer>      ::= <newline>+, <footer>
 
-<footer>          ::= <token>, <separator>, <whitespace>*, <value>
+<footer>          ::= <token>, ":", <whitespace>+, <value>
+                   |  <token>, " #", <whitespace>*, <value>
 /* "!" should be added to the AST as a <breaking-change> node with the value "!" */
 <token>           ::= <breaking-change>
                    |  <type>, "(" <scope> ")", ["!"]
                    |  <type>, ["!"]
+/* The ":" or " #" is added to the AST as a <separator> node */
 <separator>       ::= ":" | " #"
 <value>           ::= <text>, <continuation>+
                    |  <text>
