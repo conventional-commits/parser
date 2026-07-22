@@ -86,9 +86,25 @@ describe('<message>', () => {
       const parsed = parser('fix: some stuff\n\nExternal-Id:    1337')
       parsed.should.matchSnapshot()
     })
-    it('parses footer tokens without whitespaces after separator', () => {
+    it('treats a token whose ":" separator lacks whitespace as <body>', () => {
       const parsed = parser('fix: some stuff\n\nExternal-Id:1337')
-      parsed.should.matchSnapshot()
+      const body = parsed.children.find(node => node.type === 'body')
+      expect(body.children.map(node => [node.type, node.value])).to.deep.equal([['text', 'External-Id:1337']])
+      expect(parsed.children.filter(node => node.type === 'footer')).to.have.lengthOf(0)
+    })
+    it('parses footer tokens with the " #" separator', () => {
+      const parsed = parser('fix: some stuff\n\nRefs #392')
+      // " #" carries its own whitespace, so none is required after it.
+      const footer = parsed.children.find(node => node.type === 'footer')
+      const separator = footer.children.find(node => node.type === 'separator')
+      expect(separator.value).to.equal(' #')
+    })
+    it('demotes a whole footer block when one line lacks whitespace', () => {
+      // <pre-footer> is all or nothing, so "Author: @bcoe" is demoted with the
+      // line that disqualified the block.
+      const parsed = parser('fix: some stuff\n\nAuthor: @bcoe\nExternal-Id:1337')
+      const body = parsed.children.find(node => node.type === 'body')
+      expect(body.children.map(node => node.value)).to.deep.equal(['Author: @bcoe', '\n', 'External-Id:1337'])
     })
   })
   describe('<summary>, <newline>*, <body>', () => {
