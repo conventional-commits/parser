@@ -47,6 +47,22 @@ describe('<message>', () => {
         parser('feat(bar)! add support for breaking change')
       }).to.throw("unexpected token ' ' at 1:11, valid tokens [:]")
     })
+    it('throws error when scope contains only whitespace', () => {
+      // <scope> must be "a noun describing a section of the codebase", so a
+      // scope with no non-whitespace character is not one.
+      expect(() => {
+        parser('feat( ): add support for scopes')
+      }).to.throw("unexpected token ' ' at 1:6, valid tokens [(, !, :]")
+      expect(() => {
+        parser('feat(  )!: add support for scopes')
+      }).to.throw("unexpected token ' ' at 1:6, valid tokens [(, !, :]")
+    })
+    it('keeps whitespace surrounding a scope', () => {
+      // The spec constrains <scope> to a noun, not to its padding.
+      const summary = parser('feat( parser ): add support for scopes').children[0]
+      const scope = summary.children.find(node => node.type === 'scope')
+      expect(scope.value).to.equal(' parser ')
+    })
     it('throws error when closing ")" token is missing', () => {
       expect(() => {
         parser('feat(foo: add support for scopes')
@@ -108,6 +124,12 @@ describe('<message>', () => {
     it('parses BREAKING CHANGE at start of body', () => {
       const parsed = parser('feat: breaking change\n\nBREAKING CHANGE: introduces breaking change\nsecond line')
       parsed.should.matchSnapshot()
+    })
+    it('treats a line with a whitespace-only scope as <text>', () => {
+      // A rejected <scope> must rewind rather than fail the parse, so that a
+      // body line which merely looks like one stays text.
+      const body = parser('fix: address major bug\n\nfoo( ) bar').children[2]
+      expect(body.children.map(node => [node.type, node.value])).to.deep.equal([['text', 'foo( ) bar']])
     })
   })
   describe('<body>, <newline>*, <footer>+', () => {
